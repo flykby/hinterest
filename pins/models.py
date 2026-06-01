@@ -3,6 +3,8 @@ from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
 
+from .upload_paths import unique_pin_upload
+
 
 class Board(models.Model):
     slug = models.SlugField("Код доски", max_length=50, unique=True)
@@ -71,7 +73,7 @@ class Pin(models.Model):
     title = models.CharField("Заголовок", max_length=120)
     slug = models.SlugField("Слаг", max_length=140, unique=True)
     description = models.TextField("Описание", blank=True)
-    image = models.ImageField("Изображение", upload_to="pins/", blank=True)
+    image = models.ImageField("Изображение", upload_to=unique_pin_upload, blank=True)
     board = models.ForeignKey(
         Board,
         on_delete=models.CASCADE,

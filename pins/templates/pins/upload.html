@@ -5,20 +5,19 @@
 
 {% block content %}
 <div class="form-panel">
-    {% if error %}<p class="form-error">{{ error }}</p>{% endif %}
     <form method="post" action="{% url 'upload' %}" enctype="multipart/form-data">
         {% csrf_token %}
-        <label>Заголовок <input type="text" name="title" required maxlength="120"></label>
-        <label>Описание <textarea name="description" rows="4" maxlength="500"></textarea></label>
-        <label>Доска
-            <select name="board">
-                {% for slug, title in boards.items %}
-                    <option value="{{ slug }}">{{ title }}</option>
-                {% endfor %}
-            </select>
-        </label>
-        <label>Изображение <input type="file" name="image" accept="image/*" required></label>
+        {% for field in form %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}
+                    <span class="form-error">{{ field.errors|striptags }}</span>
+                {% endif %}
+            </p>
+        {% endfor %}
         <p><button type="submit">Сохранить</button></p>
     </form>
+    <p class="page-subtitle">ModelForm: заголовок из одних цифр, файл &gt; 5 МБ или слово «casino» в описании — ошибка валидации.</p>
 </div>
 {% endblock %}

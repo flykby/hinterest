@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django.utils.html import format_html
 
 from .models import Board, Pin, Tag, UserProfile
 
@@ -24,13 +25,34 @@ class UserProfileAdmin(admin.ModelAdmin):
 
 @admin.register(Pin)
 class PinAdmin(admin.ModelAdmin):
-    list_display = ("title", "slug", "board", "display_author", "likes", "status", "created_at")
+    save_on_top = True
+    list_display = ("title", "pin_photo", "board", "display_author", "likes", "status", "created_at")
     list_filter = ("status", "board", "created_at", "tags")
     search_fields = ("title", "description", "author_name")
     prepopulated_fields = {"slug": ("title",)}
-    readonly_fields = ("created_at",)
+    readonly_fields = ("created_at", "pin_photo")
     filter_horizontal = ("tags",)
+    fields = [
+        "title",
+        "slug",
+        "description",
+        "board",
+        "image",
+        "pin_photo",
+        "author",
+        "author_name",
+        "tags",
+        "likes",
+        "status",
+        "created_at",
+    ]
 
     @admin.display(description="Автор")
     def display_author(self, obj):
         return obj.display_author
+
+    @admin.display(description="Изображение")
+    def pin_photo(self, obj):
+        if obj.image:
+            return format_html('<img src="{}" width="80" style="border-radius:8px;">', obj.image.url)
+        return "Без фото"

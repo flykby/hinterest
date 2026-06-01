@@ -213,6 +213,19 @@ a:hover {
     font-weight: 600;
 }
 
+.flash-messages {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 1rem;
+}
+
+.flash-success {
+    background: #e8f5e9;
+    color: #2e7d32;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+}
+
 .auth-form {
     max-width: 400px;
     background: var(--card);

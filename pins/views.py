@@ -6,6 +6,7 @@
 import logging
 from datetime import datetime
 
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
 from django.db.models import Q
@@ -13,8 +14,8 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
-from . import store
 from .boards import ensure_boards
+from .forms import FeedbackForm, PinCreateForm
 from .models import Board, Pin, Tag, UserProfile
 from .queries import increment_likes, pin_stats, pins_by_tag_slug, published_pins_qs
 
@@ -170,70 +171,61 @@ def register(request):
 
 
 @require_http_methods(["GET", "POST"])
+def feedback(request):
+    """Форма, не связанная с моделью (лаб. 10)."""
+    if request.method == "POST":
+        form = FeedbackForm(request.POST)
+        if form.is_valid():
+            messages.success(
+                request,
+                f"Спасибо, {form.cleaned_data['name']}! Сообщение прошло проверку валидаторов.",
+            )
+            return redirect("feedback")
+    else:
+        form = FeedbackForm()
+    return _page(
+        request,
+        "pins/feedback.html",
+        page_title="Обратная связь",
+        page_subtitle="Форма Form (не ModelForm) со стандартными и своими валидаторами",
+        board_selected="",
+        form=form,
+    )
+
+
+@require_http_methods(["GET", "POST"])
 def upload_pin(request):
     ensure_boards()
-    if request.method == "GET":
-        return _page(
-            request,
-            "pins/upload.html",
-            page_title="Добавить пин",
-            board_selected="",
-        )
+    ajax = request.method == "POST" and request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
-    title = (request.POST.get("title") or "").strip()
-    description = (request.POST.get("description") or "").strip()
-    board_slug = (request.POST.get("board") or "ideas").strip()
-    image = request.FILES.get("image")
-    ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
-
-    def _bad(msg, status=400):
+    if request.method == "POST":
+        form = PinCreateForm(request.POST, request.FILES)
+        if form.is_valid():
+            pin = form.save(author=request.user if request.user.is_authenticated else None, author_name=_author_name(request))
+            if ajax:
+                return JsonResponse(
+                    {
+                        "ok": True,
+                        "pin_id": pin.pk,
+                        "likes": pin.likes,
+                        "redirect": pin.get_absolute_url(),
+                    }
+                )
+            messages.success(request, f"Пин «{pin.title}» добавлен.")
+            return redirect("pin_by_slug", pin_slug=pin.slug)
         if ajax:
-            return JsonResponse({"ok": False, "error": msg}, status=status)
-        return _page(
-            request,
-            "pins/upload.html",
-            page_title="Добавить пин",
-            board_selected="",
-            error=msg,
-            status=status,
-        )
+            return JsonResponse({"ok": False, "error": form.errors.as_text()}, status=400)
+    else:
+        form = PinCreateForm()
 
-    if not title:
-        return _bad("Укажите заголовок")
-    board_obj = Board.objects.filter(slug=board_slug).first()
-    if not board_obj:
-        return _bad("Неизвестная доска")
-    if not image:
-        return _bad("Выберите изображение")
-    if image.size > 5 * 1024 * 1024:
-        return _bad("Файл больше 5 МБ")
-
-    try:
-        rel_path = store.save_uploaded_file(image)
-        pin = Pin.objects.create(
-            title=title,
-            slug=Pin.make_unique_slug(title),
-            description=description,
-            board=board_obj,
-            author=request.user if request.user.is_authenticated else None,
-            author_name=_author_name(request),
-            status=Pin.Status.PUBLISHED,
-        )
-        pin.image = rel_path
-        pin.save(update_fields=["image"])
-    except OSError:
-        return _bad("Не удалось сохранить файл")
-
-    if ajax:
-        return JsonResponse(
-            {
-                "ok": True,
-                "pin_id": pin.pk,
-                "likes": pin.likes,
-                "redirect": pin.get_absolute_url(),
-            }
-        )
-    return redirect("pin_by_slug", pin_slug=pin.slug)
+    return _page(
+        request,
+        "pins/upload.html",
+        page_title="Добавить пин",
+        page_subtitle="ModelForm с полем image и случайным именем файла",
+        board_selected="",
+        form=form,
+    )
 
 
 def _like_response(request, pin):

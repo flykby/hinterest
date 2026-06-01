@@ -16,6 +16,7 @@
         <nav class="header-links">
             <a href="{% url 'search' %}">Поиск</a>
             <a href="{% url 'upload' %}">Добавить пин</a>
+            <a href="{% url 'feedback' %}">Обратная связь</a>
             <a href="{% url 'archive' year=2024 %}">Архив 2024</a>
             <a href="{% url 'legacy_home' %}">Старый URL</a>
             {% if user.is_authenticated %}
@@ -35,6 +36,13 @@
         {% tag_cloud tag_selected|default:"" %}
     </aside>
     <main class="main-content">
+        {% if messages %}
+            <ul class="flash-messages">
+                {% for message in messages %}
+                    <li class="flash-{{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
         {% if page_title %}
             <h1 class="page-title">{{ page_title }}</h1>
         {% endif %}

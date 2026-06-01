@@ -1,62 +1,38 @@
 # Hinterest
 
-Учебный аналог Pinterest на Django (курс WEB-программирование).
+Учебный аналог Pinterest на Django.
 
 ## Запуск
 
 ```bash
 ./run.sh
+python manage.py createsuperuser   # один раз
 ```
 
-## Лабораторная 8 (связи и сложные запросы)
+## Лабораторная 10 (формы и загрузка файлов)
 
-### Связи в моделях
+### 1. Form (не ModelForm) — `/feedback/`
 
-| Тип | Пример |
-|-----|--------|
-| **ForeignKey** | `Pin.board` → `Board` |
-| **OneToOne** | `UserProfile.user` → `User` |
-| **ManyToMany** | `Pin.tags` ↔ `Tag` |
+`pins/forms.py` → `FeedbackForm`: `EmailValidator`, `MinLengthValidator`, свой `validate_no_forbidden_words`.
 
-### На сайте
+### 2. ModelForm — `/upload/`
 
-- Облако тегов в сайдбаре (только теги с пинами, `annotate(Count)`)
-- Страница `/tag/<slug>/`
-- Теги на карточках и в деталях пина
-- Лайк через `F('likes') + 1` (`pins/queries.py`)
-- На главной — `aggregate(Sum, Avg, Count)`
+`PinCreateForm`: поля модели `Pin`, свои `clean_title`, `clean_image`, `validate_pin_title`.
 
-### Shell для отчёта
+### 3. Случайные имена файлов
 
-```bash
-python manage.py shell
-```
+`pins/upload_paths.py` → `unique_pin_upload()` (UUID), подключено в `Pin.image.upload_to`.
 
-```python
-from pins.models import Board, Pin, Tag, UserProfile
-from pins import queries
+### 4. Изображения
 
-# FK + select_related
-list(queries.published_pins_qs().values("title", "board__title")[:5])
+- На сайте: карточки и `/p/<slug>/`
+- В админке: колонка `pin_photo`, превью в форме (`readonly_fields`)
 
-# M2M
-t = Tag.objects.first()
-Pin.published.filter(tags=t).count()
+### Проверка валидаторов
 
-# O2O
-from django.contrib.auth import get_user_model
-User = get_user_model()
-User.objects.select_related("profile").first()
+| Страница | Некорректный ввод |
+|----------|-------------------|
+| `/feedback/` | имя `1`, email `bad`, текст `spam test` |
+| `/upload/` | заголовок `123`, описание с `casino`, файл > 5 МБ |
 
-# Q, F, aggregate, group by
-list(queries.popular_pins())
-queries.increment_likes(Pin.objects.first().pk)
-queries.pin_stats()
-list(queries.board_stats())
-list(queries.pins_with_line_annotation())
-list(queries.pins_outcome_annotation())
-list(queries.boards_with_popular_pin().values("slug", "title"))
-list(queries.boards_with_recent_pins())
-```
-
-Следующая лаба: админ-панель.
+Файлы: `pins/forms.py`, `pins/validators.py`, `pins/upload_paths.py`.
