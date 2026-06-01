@@ -1,14 +1,13 @@
-"""Пользовательские теги и фильтры шаблонов (лабораторная работа №6)."""
+"""Пользовательские теги и фильтры шаблонов."""
 from django import template
 
-from pins.boards import board_labels
+from pins.queries import boards_with_counts, tags_with_counts
 
 register = template.Library()
 
 
 @register.filter
 def likes_display(value):
-    """Форматирует число лайков для карточки пина."""
     if value is None:
         return "0 лайков"
     n = int(value)
@@ -23,22 +22,29 @@ def likes_display(value):
 
 @register.simple_tag
 def site_name():
-    """Короткое имя сайта (simple_tag)."""
     return "Hinterest"
 
 
 @register.inclusion_tag("pins/tags/board_nav.html")
 def board_nav(board_selected=""):
-    """Боковая навигация по доскам (inclusion_tag)."""
+    """Доски с annotate(Count) — только непустые."""
     return {
-        "boards": board_labels(),
+        "boards": boards_with_counts(),
         "board_selected": board_selected or "",
+    }
+
+
+@register.inclusion_tag("pins/tags/tag_cloud.html")
+def tag_cloud(tag_selected=""):
+    """Теги с annotate(Count) — только используемые."""
+    return {
+        "tags": tags_with_counts(),
+        "tag_selected": tag_selected or "",
     }
 
 
 @register.inclusion_tag("pins/tags/pin_meta.html")
 def pin_meta(pin):
-    """Строка метаданных пина под заголовком."""
     board = pin.board
     return {
         "pin": pin,

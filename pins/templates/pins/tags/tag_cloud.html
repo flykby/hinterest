@@ -1,0 +1,16 @@
+<div class="tag-cloud">
+    <p class="board-nav__title">Теги</p>
+    {% if tags %}
+        <ul class="tag-list">
+            {% for tag in tags %}
+                {% if tag.slug == tag_selected %}
+                    <li class="tag-item selected">#{{ tag.name }} ({{ tag.total }})</li>
+                {% else %}
+                    <li class="tag-item"><a href="{% url 'tag' tag_slug=tag.slug %}">#{{ tag.name }} ({{ tag.total }})</a></li>
+                {% endif %}
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="tag-empty">Тегов пока нет</p>
+    {% endif %}
+</div>

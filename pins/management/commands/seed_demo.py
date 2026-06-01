@@ -7,15 +7,31 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from pins.boards import ensure_boards
-from pins.models import Board, Pin
+from pins.models import Board, Pin, Tag
 
 
 class Command(BaseCommand):
-    help = "Создать доски и демо-пины в БД"
+    help = "Создать доски, теги и демо-пины в БД"
+
+    TAGS = [
+        ("interior", "Интерьер"),
+        ("cozy", "Уют"),
+        ("breakfast", "Завтрак"),
+        ("food", "Еда"),
+        ("nature", "Природа"),
+        ("hike", "Поход"),
+    ]
+
+    PIN_TAGS = {
+        "uyutnaya-gostinaya": ["interior", "cozy"],
+        "zavtrak": ["breakfast", "food"],
+        "gory": ["nature", "hike", "travel"],
+    }
 
     def handle(self, *args, **options):
         ensure_boards()
         boards = {b.slug: b for b in Board.objects.all()}
+        tags = self._ensure_tags()
 
         demo = [
             ("uyutnaya-gostinaya", "Уютная гостиная", "Светлые тона и много растений", "ideas", "demo", 3, 2024),
@@ -42,15 +58,30 @@ class Command(BaseCommand):
                 self.stdout.write(f"  + пин «{title}»")
             else:
                 self.stdout.write(f"  = пин «{title}» уже есть")
+            self._assign_tags(pin, tags)
 
-        self._import_json(boards)
-        self.stdout.write(self.style.SUCCESS(f"Готово. Пинов в БД: {Pin.objects.count()}"))
+        self._import_json(boards, tags)
+        self.stdout.write(self.style.SUCCESS(f"Готово. Пинов: {Pin.objects.count()}, тегов: {Tag.objects.count()}"))
+
+    def _ensure_tags(self):
+        tags = {}
+        for slug, name in self.TAGS:
+            tag, _ = Tag.objects.get_or_create(slug=slug, defaults={"name": name})
+            tags[slug] = tag
+        Tag.objects.get_or_create(slug="travel", defaults={"name": "Путешествия"})
+        tags["travel"] = Tag.objects.get(slug="travel")
+        return tags
+
+    def _assign_tags(self, pin, tags):
+        slugs = self.PIN_TAGS.get(pin.slug, [])
+        if slugs:
+            pin.tags.set([tags[s] for s in slugs if s in tags])
 
     def _set_year(self, pin, year):
         dt = timezone.make_aware(datetime(int(year), 6, 1, 12, 0, 0))
         Pin.objects.filter(pk=pin.pk).update(created_at=dt)
 
-    def _import_json(self, boards):
+    def _import_json(self, boards, tags):
         data_file = Path(__file__).resolve().parents[3] / "pins_data.json"
         if not data_file.exists():
             return

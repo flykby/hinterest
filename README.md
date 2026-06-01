@@ -8,34 +8,55 @@
 ./run.sh
 ```
 
-Скрипт создаёт `.venv`, ставит зависимости, `migrate`, `seed_demo` и поднимает сервер на http://127.0.0.1:8000/
+## Лабораторная 8 (связи и сложные запросы)
 
-## Лабораторная 7 (БД)
+### Связи в моделях
 
-- Модели **`Board`**, **`Pin`** в `pins/models.py`
-- Связь **ForeignKey**: пин → доска
-- **Slug** у пина, страница `/p/<slug>/`
-- **Перечисление** `Pin.Status` (черновик / опубликован)
-- **Менеджер** `Pin.published` — только опубликованные
-- Демо-данные: `python manage.py seed_demo`
-- БД: SQLite (`db.sqlite3`), смотреть в SQLiteStudio
+| Тип | Пример |
+|-----|--------|
+| **ForeignKey** | `Pin.board` → `Board` |
+| **OneToOne** | `UserProfile.user` → `User` |
+| **ManyToMany** | `Pin.tags` ↔ `Tag` |
 
-### Shell (CRUD для отчёта)
+### На сайте
+
+- Облако тегов в сайдбаре (только теги с пинами, `annotate(Count)`)
+- Страница `/tag/<slug>/`
+- Теги на карточках и в деталях пина
+- Лайк через `F('likes') + 1` (`pins/queries.py`)
+- На главной — `aggregate(Sum, Avg, Count)`
+
+### Shell для отчёта
 
 ```bash
 python manage.py shell
 ```
 
 ```python
-from pins.models import Board, Pin
+from pins.models import Board, Pin, Tag, UserProfile
+from pins import queries
 
-Pin.objects.count()
-Pin.published.count()
-Pin.objects.filter(board__slug="food").order_by("-likes")
-p = Pin.objects.first()
-p.likes = 10
-p.save()
-Pin.objects.filter(status=Pin.Status.DRAFT)
+# FK + select_related
+list(queries.published_pins_qs().values("title", "board__title")[:5])
+
+# M2M
+t = Tag.objects.first()
+Pin.published.filter(tags=t).count()
+
+# O2O
+from django.contrib.auth import get_user_model
+User = get_user_model()
+User.objects.select_related("profile").first()
+
+# Q, F, aggregate, group by
+list(queries.popular_pins())
+queries.increment_likes(Pin.objects.first().pk)
+queries.pin_stats()
+list(queries.board_stats())
+list(queries.pins_with_line_annotation())
+list(queries.pins_outcome_annotation())
+list(queries.boards_with_popular_pin().values("slug", "title"))
+list(queries.boards_with_recent_pins())
 ```
 
-Следующие лабы: сложные запросы (Q/F), админка — по мере прохождения.
+Следующая лаба: админ-панель.

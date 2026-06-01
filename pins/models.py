@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.db import models
 from django.urls import reverse
 from django.utils.text import slugify
@@ -14,6 +15,46 @@ class Board(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Tag(models.Model):
+    name = models.CharField("Название", max_length=50)
+    slug = models.SlugField("Слаг", max_length=60, unique=True)
+
+    class Meta:
+        verbose_name = "тег"
+        verbose_name_plural = "теги"
+        ordering = ["name"]
+
+    def __str__(self):
+        return self.name
+
+
+class UserProfile(models.Model):
+    """OneToOne: расширение профиля пользователя."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="profile",
+        verbose_name="пользователь",
+    )
+    bio = models.TextField("О себе", blank=True)
+    favorite_board = models.ForeignKey(
+        Board,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="fans",
+        verbose_name="любимая доска",
+    )
+
+    class Meta:
+        verbose_name = "профиль"
+        verbose_name_plural = "профили"
+
+    def __str__(self):
+        return f"Профиль {self.user.username}"
 
 
 class Pin(models.Model):
@@ -37,7 +78,16 @@ class Pin(models.Model):
         related_name="pins",
         verbose_name="доска",
     )
-    author_name = models.CharField("Автор", max_length=80, default="гость")
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="pins",
+        verbose_name="автор (аккаунт)",
+    )
+    author_name = models.CharField("Автор (подпись)", max_length=80, default="гость")
+    tags = models.ManyToManyField(Tag, blank=True, related_name="pins", verbose_name="теги")
     likes = models.PositiveIntegerField("Лайки", default=0)
     status = models.CharField(
         "Статус",
@@ -61,6 +111,12 @@ class Pin(models.Model):
     @property
     def created_year(self):
         return self.created_at.year
+
+    @property
+    def display_author(self):
+        if self.author_id:
+            return self.author.username
+        return self.author_name or "гость"
 
     def get_absolute_url(self):
         return reverse("pin_by_slug", kwargs={"pin_slug": self.slug})

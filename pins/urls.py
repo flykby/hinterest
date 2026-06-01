@@ -8,6 +8,7 @@ register_converter(Year4Converter, "year4")
 urlpatterns = [
     path("", views.home, name="home"),
     path("search/", views.search, name="search"),
+    path("tag/<slug:tag_slug>/", views.tag_pins, name="tag"),
     path("upload/", views.upload_pin, name="upload"),
     path("pin/<int:pin_id>/", views.pin_detail, name="pin_detail"),
     path("pin/<int:pin_id>/like/", views.pin_like, name="pin_like"),

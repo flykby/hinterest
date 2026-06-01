@@ -32,6 +32,7 @@
 <div class="layout">
     <aside class="sidebar">
         {% board_nav board_selected|default:"" %}
+        {% tag_cloud tag_selected|default:"" %}
     </aside>
     <main class="main-content">
         {% if page_title %}

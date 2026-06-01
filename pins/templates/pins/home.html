@@ -4,6 +4,13 @@
 {% block title %}Лента — {% site_name %}{% endblock %}
 
 {% block content %}
+{% if pin_stats %}
+<p class="page-subtitle">
+    В ленте {{ pin_stats.pin_count|default:0 }} пин(ов),
+    сумма лайков: {{ pin_stats.total_likes|default:0 }},
+    в среднем: {{ pin_stats.avg_likes|floatformat:1 }} (aggregate)
+</p>
+{% endif %}
 <div class="pin-grid">
     {% for pin in pins %}
         {% include "pins/_card.html" %}

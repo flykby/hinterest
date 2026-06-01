@@ -1,8 +1,16 @@
 {% load pin_tags %}
 <p class="pin-meta">
-    Автор: <strong>{{ pin.author_name|default:"гость" }}</strong>
+    Автор: <strong>{{ pin.display_author }}</strong>
     · Доска: <a href="{% url 'board' board_slug=pin.board.slug %}">{{ board_title }}</a>
     · Год: {{ pin.created_year }}
     · {{ pin.likes|likes_display }}
     · Слаг: <code>{{ pin.slug }}</code>
 </p>
+{% if pin.tags.all %}
+<p class="pin-meta">
+    Теги:
+    {% for tag in pin.tags.all %}
+        <a href="{% url 'tag' tag_slug=tag.slug %}">#{{ tag.name }}</a>{% if not forloop.last %}, {% endif %}
+    {% endfor %}
+</p>
+{% endif %}

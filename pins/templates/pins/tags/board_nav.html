@@ -5,11 +5,11 @@
     {% else %}
         <li><a href="{% url 'home' %}">Все пины</a></li>
     {% endif %}
-    {% for slug, title in boards.items %}
-        {% if slug == board_selected %}
-            <li class="selected">{{ title }}</li>
+    {% for board in boards %}
+        {% if board.slug == board_selected %}
+            <li class="selected">{{ board.title }} ({{ board.total }})</li>
         {% else %}
-            <li><a href="{% url 'board' board_slug=slug %}">{{ title }}</a></li>
+            <li><a href="{% url 'board' board_slug=board.slug %}">{{ board.title }} ({{ board.total }})</a></li>
         {% endif %}
     {% endfor %}
 </ul>

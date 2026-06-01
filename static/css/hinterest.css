@@ -226,6 +226,36 @@ a:hover {
     color: var(--muted);
 }
 
+.tag-cloud {
+    margin-top: 1.25rem;
+    padding-top: 1rem;
+    border-top: 1px solid #eee;
+}
+
+.tag-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.tag-item {
+    margin: 0.35rem 0;
+    font-size: 0.92rem;
+}
+
+.tag-item.selected {
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.tag-link {
+    font-size: 0.85rem;
+}
+
+.pin-tags {
+    margin: 0.35rem 0;
+}
+
 .body-auth .layout {
     grid-template-columns: 1fr;
 }
