@@ -8,3 +8,5 @@ db.sqlite3
 .DS_Store
 media/pins/*
 !media/pins/.gitkeep
+frontend/node_modules/
+frontend/dist/
