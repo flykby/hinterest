@@ -1,0 +1,26 @@
+{% if page_obj and page_obj.paginator.num_pages > 1 %}
+<nav class="pagination" aria-label="Страницы">
+    <ul class="pagination__list">
+        {% if page_obj.has_previous %}
+            <li class="page-num">
+                <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.previous_page_number }}">&lt;</a>
+            </li>
+        {% endif %}
+        {% for num in page_range %}
+            {% if num == page_obj.number %}
+                <li class="page-num current">{{ num }}</li>
+            {% else %}
+                <li class="page-num">
+                    <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ num }}">{{ num }}</a>
+                </li>
+            {% endif %}
+        {% endfor %}
+        {% if page_obj.has_next %}
+            <li class="page-num">
+                <a href="?{% if query %}q={{ query|urlencode }}&{% endif %}page={{ page_obj.next_page_number }}">&gt;</a>
+            </li>
+        {% endif %}
+    </ul>
+    <p class="pagination__info">Страница {{ page_obj.number }} из {{ page_obj.paginator.num_pages }}</p>
+</nav>
+{% endif %}

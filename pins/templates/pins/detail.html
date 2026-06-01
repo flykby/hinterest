@@ -19,7 +19,13 @@
     {% csrf_token %}
     <button type="submit">Нравится (POST)</button>
 </form>
-<p><a href="{% url 'home' %}">← На главную</a></p>
+<p>
+    <a href="{% url 'pin_edit' pin_slug=pin.slug %}">Редактировать</a>
+    ·
+    <a href="{% url 'pin_delete' pin_slug=pin.slug %}">Удалить</a>
+    ·
+    <a href="{% url 'home' %}">← На главную</a>
+</p>
 <p class="hint-ajax">Для демо JSON-ответа: <a href="?ajax=1">?ajax=1</a> и кнопка «Нравится»</p>
 <p class="hint-ajax">Старый URL по id: <a href="{% url 'pin_detail' pin_id=pin.pk %}">/pin/{{ pin.pk }}/</a> → redirect на слаг</p>
 {% endblock %}

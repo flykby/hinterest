@@ -4,12 +4,7 @@
 {% block title %}#{{ tag.name }} — {% site_name %}{% endblock %}
 
 {% block content %}
-<p class="page-subtitle">Пины с тегом <strong>#{{ tag.name }}</strong> (ManyToMany)</p>
-<div class="pin-grid">
-    {% for pin in pins %}
-        {% include "pins/_card.html" %}
-    {% empty %}
-        <p>Пинов с этим тегом нет.</p>
-    {% endfor %}
-</div>
+<p class="page-subtitle">Пины с тегом #{{ tag.name }}</p>
+{% include "pins/_pin_grid.html" %}
+{% include "pins/_pagination.html" %}
 {% endblock %}

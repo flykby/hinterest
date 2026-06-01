@@ -6,33 +6,37 @@
 
 ```bash
 ./run.sh
-python manage.py createsuperuser   # один раз
+python manage.py createsuperuser
 ```
 
-## Лабораторная 10 (формы и загрузка файлов)
+## Лабораторная 11 (CBV и пагинация)
 
-### 1. Form (не ModelForm) — `/feedback/`
+### Классы представлений
 
-`pins/forms.py` → `FeedbackForm`: `EmailValidator`, `MinLengthValidator`, свой `validate_no_forbidden_words`.
+| CBV | Маршрут | Назначение |
+|-----|---------|------------|
+| `ListView` | `/` | лента с пагинацией |
+| `DetailView` | `/p/<slug>/` | страница пина |
+| `FormView` | `/feedback/`, `/register/` | формы |
+| `CreateView` | `/upload/` | новый пин |
+| `UpdateView` | `/p/<slug>/edit/` | редактирование |
+| `DeleteView` | `/p/<slug>/delete/` | удаление |
+| `TemplateView` | `/about/` | статическая страница |
+| `RedirectView` | `/legacy-home/`, `/pin/<id>/` | редиректы |
+| `View` | `/debug/get/`, лайк POST | произвольная логика |
 
-### 2. ModelForm — `/upload/`
+### Миксин
 
-`PinCreateForm`: поля модели `Pin`, свои `clean_title`, `clean_image`, `validate_pin_title`.
+`pins/mixins.py` → `HinterestMixin`: заголовки, доски, `page_range` для пагинации.
 
-### 3. Случайные имена файлов
+### Пагинация
 
-`pins/upload_paths.py` → `unique_pin_upload()` (UUID), подключено в `Pin.image.upload_to`.
+- 6 пинов на страницу (`paginate_by`)
+- Шаблон `pins/_pagination.html`: номера, текущая без ссылки, `<` `>`, скрыта если 1 страница
+- `seed_demo` создаёт 20+ пинов при необходимости
 
-### 4. Изображения
+### Файлы
 
-- На сайте: карточки и `/p/<slug>/`
-- В админке: колонка `pin_photo`, превью в форме (`readonly_fields`)
-
-### Проверка валидаторов
-
-| Страница | Некорректный ввод |
-|----------|-------------------|
-| `/feedback/` | имя `1`, email `bad`, текст `spam test` |
-| `/upload/` | заголовок `123`, описание с `casino`, файл > 5 МБ |
-
-Файлы: `pins/forms.py`, `pins/validators.py`, `pins/upload_paths.py`.
+- `pins/views.py` — все CBV
+- `pins/mixins.py`
+- `pins/templates/pins/_pagination.html`

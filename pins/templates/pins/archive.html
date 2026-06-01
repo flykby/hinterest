@@ -4,12 +4,7 @@
 {% block title %}Архив {{ year }} — {% site_name %}{% endblock %}
 
 {% block content %}
-<p class="page-subtitle">Маршрут с пользовательским конвертером <code>&lt;year4:year&gt;</code></p>
-<div class="pin-grid">
-    {% for pin in pins %}
-        {% include "pins/_card.html" %}
-    {% empty %}
-        <p>За этот год пинов нет.</p>
-    {% endfor %}
-</div>
+<p class="page-subtitle">Архив за {{ year }} год</p>
+{% include "pins/_pin_grid.html" %}
+{% include "pins/_pagination.html" %}
 {% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Редактировать — {% site_name %}{% endblock %}
+
+{% block content %}
+<div class="form-panel">
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% for field in form %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}<span class="form-error">{{ field.errors|striptags }}</span>{% endif %}
+            </p>
+        {% endfor %}
+        <p><button type="submit">Сохранить</button></p>
+    </form>
+</div>
+{% endblock %}

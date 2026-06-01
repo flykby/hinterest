@@ -226,6 +226,39 @@ a:hover {
     border-radius: 8px;
 }
 
+.pagination {
+    margin-top: 1.5rem;
+}
+
+.pagination__list {
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding: 0;
+    margin: 0 0 0.5rem;
+}
+
+.page-num a {
+    display: inline-block;
+    padding: 0.35rem 0.65rem;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    text-decoration: none;
+}
+
+.page-num.current {
+    display: inline-block;
+    padding: 0.35rem 0.65rem;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+.pagination__info {
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
 .auth-form {
     max-width: 400px;
     background: var(--card);

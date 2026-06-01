@@ -6,19 +6,10 @@
 {% block content %}
 {% if pin_stats %}
 <p class="page-subtitle">
-    В ленте {{ pin_stats.pin_count|default:0 }} пин(ов),
-    сумма лайков: {{ pin_stats.total_likes|default:0 }},
-    в среднем: {{ pin_stats.avg_likes|floatformat:1 }} (aggregate)
+    Всего {{ pin_stats.pin_count|default:0 }} пин(ов),
+    сумма лайков: {{ pin_stats.total_likes|default:0 }}
 </p>
 {% endif %}
-<div class="pin-grid">
-    {% for pin in pins %}
-        {% include "pins/_card.html" %}
-    {% empty %}
-        <p>Пинов пока нет. <a href="{% url 'upload' %}">Добавьте первый</a>.</p>
-    {% endfor %}
-</div>
-{% if pins_count %}
-    <p class="page-subtitle">Всего пинов на главной: <strong>{{ pins_count }}</strong></p>
-{% endif %}
+{% include "pins/_pin_grid.html" %}
+{% include "pins/_pagination.html" %}
 {% endblock %}

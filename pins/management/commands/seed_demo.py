@@ -61,7 +61,32 @@ class Command(BaseCommand):
             self._assign_tags(pin, tags)
 
         self._import_json(boards, tags)
+        self._bulk_pins(boards, tags)
         self.stdout.write(self.style.SUCCESS(f"Готово. Пинов: {Pin.objects.count()}, тегов: {Tag.objects.count()}"))
+
+    def _bulk_pins(self, boards, tags):
+        """Доп. пины для демонстрации пагинации (лаб. 11)."""
+        if Pin.objects.count() >= 20:
+            return
+        board_list = list(boards.values())
+        tag_list = list(tags.values())
+        for i in range(1, 22):
+            slug = f"demo-pin-{i}"
+            if Pin.objects.filter(slug=slug).exists():
+                continue
+            board = board_list[i % len(board_list)]
+            pin = Pin.objects.create(
+                title=f"Демо-пин #{i}",
+                slug=slug,
+                description=f"Автоматически создан для пагинации ({i})",
+                board=board,
+                author_name="seed",
+                likes=i % 15,
+                status=Pin.Status.PUBLISHED,
+            )
+            if tag_list:
+                pin.tags.set(tag_list[: (i % 3) + 1])
+        self.stdout.write("  + пакет демо-пинов для пагинации")
 
     def _ensure_tags(self):
         tags = {}

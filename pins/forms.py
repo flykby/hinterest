@@ -50,8 +50,11 @@ class PinCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         self.fields["title"].validators.append(validate_pin_title)
         self.fields["description"].validators.append(validate_no_forbidden_words)
-        self.fields["image"].required = True
         self.fields["image"].validators.append(validate_image_size)
+        if self.instance and self.instance.pk:
+            self.fields["image"].required = False
+        else:
+            self.fields["image"].required = True
 
     def clean_title(self):
         title = self.cleaned_data["title"].strip()

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Удалить пин — {% site_name %}{% endblock %}
+
+{% block content %}
+<div class="form-panel">
+    <p>Удалить пин <strong>«{{ object.title }}»</strong>?</p>
+    <form method="post">
+        {% csrf_token %}
+        <button type="submit">Да, удалить</button>
+        <a href="{% url 'pin_by_slug' pin_slug=object.slug %}">Отмена</a>
+    </form>
+</div>
+{% endblock %}
