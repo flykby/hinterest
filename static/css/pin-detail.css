@@ -1,0 +1,28 @@
+/* Доп. стили страницы пина */
+.like-form {
+    margin-top: 1rem;
+}
+
+.like-form button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 1rem;
+}
+
+.like-form button:hover {
+    background: var(--accent-dark);
+}
+
+.likes-count {
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
+.hint-ajax {
+    font-size: 0.85rem;
+    color: var(--muted);
+}

@@ -1,0 +1,15 @@
+<ul class="board-nav__list">
+    <li class="board-nav__title">Доски</li>
+    {% if board_selected == "" %}
+        <li class="selected">Все пины</li>
+    {% else %}
+        <li><a href="{% url 'home' %}">Все пины</a></li>
+    {% endif %}
+    {% for slug, title in boards.items %}
+        {% if slug == board_selected %}
+            <li class="selected">{{ title }}</li>
+        {% else %}
+            <li><a href="{% url 'board' board_slug=slug %}">{{ title }}</a></li>
+        {% endif %}
+    {% endfor %}
+</ul>

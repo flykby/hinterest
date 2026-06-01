@@ -1,6 +1,7 @@
 """
-Представления Hinterest — лабораторная работа №5 (знакомство с Django).
-Без ORM для пинов: данные в store.py + файлы в media/pins/.
+Представления Hinterest.
+Лаб. 5: маршруты, GET/POST, redirect.
+Лаб. 6: контекст для шаблонов (page_title, board_selected).
 """
 import logging
 from datetime import datetime
@@ -12,14 +13,21 @@ from django.shortcuts import redirect, render
 from django.views.decorators.http import require_http_methods
 
 from . import store
+from .boards import BOARD_LABELS
 
 logger = logging.getLogger(__name__)
 
-BOARD_LABELS = {
-    "ideas": "Идеи для дома",
-    "food": "Еда",
-    "travel": "Путешествия",
-}
+
+def _page(request, template, *, page_title="", page_subtitle="", board_selected="", status=200, **extra):
+    """Общий контекст для шаблонов с наследованием base.html."""
+    context = {
+        "page_title": page_title,
+        "page_subtitle": page_subtitle,
+        "board_selected": board_selected,
+        "boards": BOARD_LABELS,
+    }
+    context.update(extra)
+    return render(request, template, context, status=status)
 
 
 def _author_name(request):
@@ -31,32 +39,34 @@ def _author_name(request):
 @require_http_methods(["GET"])
 def home(request):
     pins = store.all_pins()
-    return render(
+    return _page(
         request,
         "pins/home.html",
-        {
-            "pins": pins,
-            "boards": BOARD_LABELS,
-        },
+        page_title="Лента пинов",
+        page_subtitle="Главная страница Hinterest",
+        board_selected="",
+        pins=pins,
+        pins_count=len(pins),
     )
 
 
 @require_http_methods(["GET"])
 def search(request):
-    """Демонстрация GET-параметров (request.GET)."""
     q = request.GET.get("q", "")
     logger.info("GET /search/ params=%s", dict(request.GET))
     pins = store.search_pins(q)
-    return render(
+    return _page(
         request,
         "pins/search.html",
-        {"pins": pins, "query": q, "boards": BOARD_LABELS},
+        page_title="Поиск",
+        board_selected="",
+        pins=pins,
+        query=q,
     )
 
 
 @require_http_methods(["GET"])
 def debug_get(request):
-    """Учебный маршрут: все GET-параметры в ответе JSON."""
     return JsonResponse({"get": dict(request.GET)})
 
 
@@ -65,7 +75,13 @@ def pin_detail(request, pin_id):
     pin = store.pin_by_id(pin_id)
     if not pin:
         raise Http404("Пин не найден")
-    return render(request, "pins/detail.html", {"pin": pin, "boards": BOARD_LABELS})
+    return _page(
+        request,
+        "pins/detail.html",
+        page_title=pin["title"],
+        board_selected=pin.get("board_slug", ""),
+        pin=pin,
+    )
 
 
 @require_http_methods(["GET"])
@@ -73,35 +89,35 @@ def board(request, board_slug):
     if board_slug not in BOARD_LABELS:
         raise Http404("Доска не найдена")
     pins = store.pins_for_board(board_slug)
-    return render(
+    return _page(
         request,
         "pins/board.html",
-        {
-            "pins": pins,
-            "board_slug": board_slug,
-            "board_title": BOARD_LABELS[board_slug],
-            "boards": BOARD_LABELS,
-        },
+        page_title=f"Доска: {BOARD_LABELS[board_slug]}",
+        board_selected=board_slug,
+        pins=pins,
+        board_slug=board_slug,
+        board_title=BOARD_LABELS[board_slug],
     )
 
 
 @require_http_methods(["GET"])
 def archive(request, year):
-    """Динамический URL + пользовательский конвертер year4."""
     current = datetime.now().year
     if year > current:
         return redirect("home")
     pins = store.pins_for_year(year)
-    return render(
+    return _page(
         request,
         "pins/archive.html",
-        {"pins": pins, "year": year, "boards": BOARD_LABELS},
+        page_title=f"Архив за {year} год",
+        board_selected="",
+        pins=pins,
+        year=year,
     )
 
 
 @require_http_methods(["GET"])
 def legacy_home_redirect(request):
-    """Перенаправление со старого URL на главную (redirect по имени маршрута)."""
     return redirect("home", permanent=False)
 
 
@@ -116,32 +132,40 @@ def register(request):
             return redirect("home")
     else:
         form = UserCreationForm()
-    return render(request, "registration/register.html", {"form": form})
+    return _page(
+        request,
+        "registration/register.html",
+        page_title="Регистрация",
+        board_selected="",
+        form=form,
+    )
 
 
 @require_http_methods(["GET", "POST"])
 def upload_pin(request):
     if request.method == "GET":
-        return render(
+        return _page(
             request,
             "pins/upload.html",
-            {"boards": BOARD_LABELS},
+            page_title="Добавить пин",
+            board_selected="",
         )
 
     title = (request.POST.get("title") or "").strip()
     description = (request.POST.get("description") or "").strip()
     board_slug = (request.POST.get("board") or "ideas").strip()
     image = request.FILES.get("image")
-
     ajax = request.headers.get("X-Requested-With") == "XMLHttpRequest"
 
     def _bad(msg, status=400):
         if ajax:
             return JsonResponse({"ok": False, "error": msg}, status=status)
-        return render(
+        return _page(
             request,
             "pins/upload.html",
-            {"boards": BOARD_LABELS, "error": msg},
+            page_title="Добавить пин",
+            board_selected="",
+            error=msg,
             status=status,
         )
 
@@ -189,8 +213,20 @@ def pin_like(request, pin_id):
 
 
 def page_not_found(request, exception):
-    return render(request, "errors/404.html", status=404)
+    return _page(
+        request,
+        "errors/404.html",
+        page_title="Страница не найдена",
+        board_selected="",
+        status=404,
+    )
 
 
 def page_error(request):
-    return render(request, "errors/500.html", status=500)
+    return _page(
+        request,
+        "errors/500.html",
+        page_title="Ошибка сервера",
+        board_selected="",
+        status=500,
+    )

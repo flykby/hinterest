@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static pin_tags %}
+
+{% block title %}{{ pin.title|truncatechars:50 }} — {% site_name %}{% endblock %}
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/pin-detail.css' %}">
+{% endblock %}
+
+{% block content %}
+{% if pin.image %}
+    <p><img class="pin-detail__image" src="/media/pins/{{ pin.image }}" alt="{{ pin.title }}"></p>
+{% else %}
+    <div class="pin-detail__placeholder">{{ pin.title }}</div>
+{% endif %}
+<p>{{ pin.description|linebreaksbr|default:"Описание не указано." }}</p>
+{% pin_meta pin %}
+<p class="likes-count">❤ <span id="likes">{{ pin.likes|likes_display }}</span></p>
+<form class="like-form" method="post" action="{% url 'pin_like' pin_id=pin.id %}" id="like-form">
+    {% csrf_token %}
+    <button type="submit">Нравится (POST)</button>
+</form>
+<p><a href="{% url 'home' %}">← На главную</a></p>
+<p class="hint-ajax">Для демо JSON-ответа: <a href="?ajax=1">?ajax=1</a> и кнопка «Нравится»</p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.getElementById("like-form").addEventListener("submit", async function (e) {
+    if (!window.location.search.includes("ajax=1")) return;
+    e.preventDefault();
+    const r = await fetch(this.action, {
+        method: "POST",
+        headers: {
+            "X-CSRFToken": "{{ csrf_token }}",
+            "X-Requested-With": "XMLHttpRequest"
+        },
+        body: new FormData(this)
+    });
+    const data = await r.json();
+    if (data.ok) document.getElementById("likes").textContent = "❤ " + data.likes + " лайков";
+    else alert(data.error || "Ошибка");
+});
+</script>
+{% endblock %}

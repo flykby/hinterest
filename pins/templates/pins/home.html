@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Лента — {% site_name %}{% endblock %}
+
+{% block content %}
+<div class="pin-grid">
+    {% for pin in pins %}
+        {% include "pins/_card.html" %}
+    {% empty %}
+        <p>Пинов пока нет. <a href="{% url 'upload' %}">Добавьте первый</a>.</p>
+    {% endfor %}
+</div>
+{% if pins_count %}
+    <p class="page-subtitle">Всего пинов на главной: <strong>{{ pins_count }}</strong></p>
+{% endif %}
+{% endblock %}

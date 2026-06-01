@@ -1,17 +1,24 @@
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-  <meta charset="utf-8">
-  <title>Вход — Hinterest</title>
-</head>
-<body>
-  <p><a href="/">Hinterest</a></p>
-  <h1>Вход</h1>
-  <form method="post">
-    {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit">Войти</button>
-  </form>
-  <p><a href="/register/">Регистрация</a></p>
-</body>
-</html>
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Вход — {% site_name %}{% endblock %}
+{% block body_class %}body-auth{% endblock %}
+
+{% block content %}
+<div class="auth-form">
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}
+                    <span class="form-error">{{ field.errors|striptags }}</span>
+                {% endif %}
+            </p>
+        {% endfor %}
+        <button type="submit">Войти</button>
+    </form>
+    <p><a href="{% url 'register' %}">Регистрация</a></p>
+</div>
+{% endblock %}

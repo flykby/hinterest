@@ -10,14 +10,23 @@
 
 Скрипт создаёт `.venv`, ставит зависимости, применяет миграции (SQLite) и поднимает сервер на http://127.0.0.1:8000/
 
-## Лабораторная 5 (первая по счёту курса)
+## Лабораторная 5 (первая)
 
 - Проект `config`, приложение `pins`
-- Динамические URL: `/pin/<id>/`, `/board/<slug>/`, `/archive/<year4>/`
-- Собственный конвертер `year4` в `pins/converters.py`
-- GET (`/search/?q=...`) и POST (`/upload/`, `/pin/<id>/like/`)
-- `redirect` после регистрации и с `/legacy-home/`
-- Обработка ошибок: `JsonResponse` 400, `Http404`, `handler404` / `handler500`
+- Динамические URL, конвертер `year4`, GET/POST, redirect, обработка ошибок
 - Пины без ORM: JSON + файлы в `media/pins/`
 
-Следующие лабы: шаблоны, БД, админка — пока не реализованы.
+## Лабораторная 6 (шаблоны)
+
+- `templates/base.html` — базовый шаблон с блоками `title`, `extra_css`, `body_class`, `content`, `scripts`
+- Шаблоны приложения в `pins/templates/pins/`
+- `{% static 'css/hinterest.css' %}`, доп. CSS на странице пина
+- Пользовательские теги в `pins/templatetags/pin_tags.py`:
+  - фильтр `likes_display`
+  - `{% site_name %}` (simple_tag)
+  - `{% board_nav %}` и `{% pin_meta %}` (inclusion_tag)
+- Контекст из views: `page_title`, `board_selected`, `pins_count`
+- Стандартные теги: `{% url %}`, `{% if %}`, `{% for %}`, `{% csrf_token %}`
+- Стандартные фильтры: `truncatechars`, `default`, `linebreaksbr`, `striptags`
+
+Следующие лабы: БД (ORM), админка — пока не реализованы.

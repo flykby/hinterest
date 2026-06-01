@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Поиск — {% site_name %}{% endblock %}
+
+{% block content %}
+<form class="form-panel" method="get" action="{% url 'search' %}">
+    <label>
+        Запрос (GET-параметр <code>q</code>)
+        <input type="search" name="q" value="{{ query }}" placeholder="Например: завтрак" size="40">
+    </label>
+    <p><button type="submit">Искать</button></p>
+</form>
+<p>Текущий запрос: <strong>{{ query|default:"(пусто)" }}</strong></p>
+<div class="pin-grid">
+    {% for pin in pins %}
+        {% include "pins/_card.html" %}
+    {% empty %}
+        <p>Ничего не найдено.</p>
+    {% endfor %}
+</div>
+{% endblock %}

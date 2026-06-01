@@ -1,0 +1,52 @@
+{% load static %}
+{% load pin_tags %}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}{% site_name %}{% endblock %}</title>
+    <link rel="stylesheet" href="{% static 'css/hinterest.css' %}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% endblock %}">
+<header class="site-header">
+    <div class="header-inner">
+        <a class="logo" href="{% url 'home' %}">{% site_name %}</a>
+        <nav class="header-links">
+            <a href="{% url 'search' %}">Поиск</a>
+            <a href="{% url 'upload' %}">Добавить пин</a>
+            <a href="{% url 'archive' year=2024 %}">Архив 2024</a>
+            <a href="{% url 'legacy_home' %}">Старый URL</a>
+            {% if user.is_authenticated %}
+                <span class="user-name">{{ user.username }}</span>
+                <a href="{% url 'logout' %}">Выход</a>
+            {% else %}
+                <a href="{% url 'login' %}">Вход</a>
+                <a href="{% url 'register' %}">Регистрация</a>
+            {% endif %}
+        </nav>
+    </div>
+</header>
+
+<div class="layout">
+    <aside class="sidebar">
+        {% board_nav board_selected|default:"" %}
+    </aside>
+    <main class="main-content">
+        {% if page_title %}
+            <h1 class="page-title">{{ page_title }}</h1>
+        {% endif %}
+        {% if page_subtitle %}
+            <p class="page-subtitle">{{ page_subtitle }}</p>
+        {% endif %}
+        {% block content %}{% endblock %}
+    </main>
+</div>
+
+<footer class="site-footer">
+    <small>Учебный проект — WEB-программирование</small>
+</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>
