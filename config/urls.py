@@ -7,6 +7,10 @@ from django.urls import include, path
 
 from pins import views as pins_views
 
+admin.site.site_header = "Панель управления Hinterest"
+admin.site.site_title = "Hinterest Admin"
+admin.site.index_title = "Управление пинами, досками и тегами"
+
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("login/", auth_views.LoginView.as_view(template_name="registration/login.html"), name="login"),

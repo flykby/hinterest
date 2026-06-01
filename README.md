@@ -8,55 +8,35 @@
 ./run.sh
 ```
 
-## Лабораторная 8 (связи и сложные запросы)
+Сайт: http://127.0.0.1:8000/  
+Админка: http://127.0.0.1:8000/admin/
 
-### Связи в моделях
-
-| Тип | Пример |
-|-----|--------|
-| **ForeignKey** | `Pin.board` → `Board` |
-| **OneToOne** | `UserProfile.user` → `User` |
-| **ManyToMany** | `Pin.tags` ↔ `Tag` |
-
-### На сайте
-
-- Облако тегов в сайдбаре (только теги с пинами, `annotate(Count)`)
-- Страница `/tag/<slug>/`
-- Теги на карточках и в деталях пина
-- Лайк через `F('likes') + 1` (`pins/queries.py`)
-- На главной — `aggregate(Sum, Avg, Count)`
-
-### Shell для отчёта
+### Суперпользователь (один раз)
 
 ```bash
-python manage.py shell
+cd hinterest
+source .venv/bin/activate
+python manage.py createsuperuser
 ```
 
-```python
-from pins.models import Board, Pin, Tag, UserProfile
-from pins import queries
+## Лабораторная 9 (админ-панель)
 
-# FK + select_related
-list(queries.published_pins_qs().values("title", "board__title")[:5])
+- Русская локаль: `LANGUAGE_CODE = "ru-ru"` в `config/settings.py`
+- Заголовки: `config/urls.py` (`site_header`, `site_title`, `index_title`)
+- Модели в `pins/admin.py`: **Board**, **Tag**, **Pin**, **UserProfile**
+- **Пины:** `list_display`, `list_editable` (лайки, статус), `list_filter`, поиск
+- **Пользовательские колонки:** `short_description`, `is_popular`, `has_image`, `preview_image`
+- **Действия:** «Опубликовать», «В черновики», «Обнулить лайки» + `message_user`
+- **Свой фильтр:** `PinLikesFilter` (диапазоны лайков)
+- **Формы:** `fieldsets`, `readonly_fields`, `raw_id_fields`, `filter_horizontal`
+- **Оформление:** `templates/admin/base_site.html`, `static/admin/css/admin.css`
 
-# M2M
-t = Tag.objects.first()
-Pin.published.filter(tags=t).count()
+### Скрины для отчёта
 
-# O2O
-from django.contrib.auth import get_user_model
-User = get_user_model()
-User.objects.select_related("profile").first()
+1. Вход в `/admin/`
+2. Список пинов с колонками и фильтрами слева
+3. Выполнение action и зелёное сообщение сверху
+4. Форма редактирования пина с fieldsets и превью
+5. Кастомные цвета шапки админки
 
-# Q, F, aggregate, group by
-list(queries.popular_pins())
-queries.increment_likes(Pin.objects.first().pk)
-queries.pin_stats()
-list(queries.board_stats())
-list(queries.pins_with_line_annotation())
-list(queries.pins_outcome_annotation())
-list(queries.boards_with_popular_pin().values("slug", "title"))
-list(queries.boards_with_recent_pins())
-```
-
-Следующая лаба: админ-панель.
+Предыдущие лабы: маршруты, шаблоны, БД, связи/Q/F — см. историю коммитов и `pins/queries.py`.
