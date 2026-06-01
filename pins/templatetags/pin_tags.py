@@ -1,7 +1,7 @@
 """Пользовательские теги и фильтры шаблонов (лабораторная работа №6)."""
 from django import template
 
-from pins.boards import BOARD_LABELS
+from pins.boards import board_labels
 
 register = template.Library()
 
@@ -31,7 +31,7 @@ def site_name():
 def board_nav(board_selected=""):
     """Боковая навигация по доскам (inclusion_tag)."""
     return {
-        "boards": BOARD_LABELS,
+        "boards": board_labels(),
         "board_selected": board_selected or "",
     }
 
@@ -39,8 +39,8 @@ def board_nav(board_selected=""):
 @register.inclusion_tag("pins/tags/pin_meta.html")
 def pin_meta(pin):
     """Строка метаданных пина под заголовком."""
-    slug = pin.get("board_slug", "")
+    board = pin.board
     return {
         "pin": pin,
-        "board_title": BOARD_LABELS.get(slug, slug),
+        "board_title": board.title if board else "",
     }

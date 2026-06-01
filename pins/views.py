@@ -1,30 +1,31 @@
 """
 Представления Hinterest.
-Лаб. 5: маршруты, GET/POST, redirect.
-Лаб. 6: контекст для шаблонов (page_title, board_selected).
+Лаб. 5–6: маршруты, шаблоны.
+Лаб. 7: данные из БД (ORM), слаги, менеджер published, перечисление Status.
 """
 import logging
 from datetime import datetime
 
 from django.contrib.auth import login
 from django.contrib.auth.forms import UserCreationForm
+from django.db.models import Q
 from django.http import Http404, JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
 from . import store
-from .boards import BOARD_LABELS
+from .boards import board_labels, ensure_boards
+from .models import Board, Pin
 
 logger = logging.getLogger(__name__)
 
 
 def _page(request, template, *, page_title="", page_subtitle="", board_selected="", status=200, **extra):
-    """Общий контекст для шаблонов с наследованием base.html."""
     context = {
         "page_title": page_title,
         "page_subtitle": page_subtitle,
         "board_selected": board_selected,
-        "boards": BOARD_LABELS,
+        "boards": board_labels(),
     }
     context.update(extra)
     return render(request, template, context, status=status)
@@ -36,14 +37,19 @@ def _author_name(request):
     return "гость"
 
 
+def _published_pins():
+    ensure_boards()
+    return Pin.published.select_related("board")
+
+
 @require_http_methods(["GET"])
 def home(request):
-    pins = store.all_pins()
+    pins = list(_published_pins())
     return _page(
         request,
         "pins/home.html",
         page_title="Лента пинов",
-        page_subtitle="Главная страница Hinterest",
+        page_subtitle="Главная — только опубликованные пины (менеджер published)",
         board_selected="",
         pins=pins,
         pins_count=len(pins),
@@ -52,9 +58,12 @@ def home(request):
 
 @require_http_methods(["GET"])
 def search(request):
-    q = request.GET.get("q", "")
+    q = request.GET.get("q", "").strip()
     logger.info("GET /search/ params=%s", dict(request.GET))
-    pins = store.search_pins(q)
+    qs = _published_pins()
+    if q:
+        qs = qs.filter(Q(title__icontains=q) | Q(description__icontains=q))
+    pins = list(qs)
     return _page(
         request,
         "pins/search.html",
@@ -72,31 +81,37 @@ def debug_get(request):
 
 @require_http_methods(["GET"])
 def pin_detail(request, pin_id):
-    pin = store.pin_by_id(pin_id)
-    if not pin:
-        raise Http404("Пин не найден")
+    """Старый URL по id — перенаправление на страницу по слагу."""
+    pin = get_object_or_404(Pin, pk=pin_id)
+    return redirect("pin_by_slug", pin_slug=pin.slug, permanent=False)
+
+
+@require_http_methods(["GET"])
+def pin_by_slug(request, pin_slug):
+    pin = get_object_or_404(Pin.published.select_related("board"), slug=pin_slug)
     return _page(
         request,
         "pins/detail.html",
-        page_title=pin["title"],
-        board_selected=pin.get("board_slug", ""),
+        page_title=pin.title,
+        board_selected=pin.board.slug,
         pin=pin,
     )
 
 
 @require_http_methods(["GET"])
 def board(request, board_slug):
-    if board_slug not in BOARD_LABELS:
+    board_obj = Board.objects.filter(slug=board_slug).first()
+    if not board_obj:
         raise Http404("Доска не найдена")
-    pins = store.pins_for_board(board_slug)
+    pins = list(_published_pins().filter(board=board_obj))
     return _page(
         request,
         "pins/board.html",
-        page_title=f"Доска: {BOARD_LABELS[board_slug]}",
+        page_title=f"Доска: {board_obj.title}",
         board_selected=board_slug,
         pins=pins,
         board_slug=board_slug,
-        board_title=BOARD_LABELS[board_slug],
+        board_title=board_obj.title,
     )
 
 
@@ -105,7 +120,7 @@ def archive(request, year):
     current = datetime.now().year
     if year > current:
         return redirect("home")
-    pins = store.pins_for_year(year)
+    pins = list(_published_pins().filter(created_at__year=year))
     return _page(
         request,
         "pins/archive.html",
@@ -143,6 +158,8 @@ def register(request):
 
 @require_http_methods(["GET", "POST"])
 def upload_pin(request):
+    ensure_boards()
+    boards = board_labels()
     if request.method == "GET":
         return _page(
             request,
@@ -171,7 +188,8 @@ def upload_pin(request):
 
     if not title:
         return _bad("Укажите заголовок")
-    if board_slug not in BOARD_LABELS:
+    board_obj = Board.objects.filter(slug=board_slug).first()
+    if not board_obj:
         return _bad("Неизвестная доска")
     if not image:
         return _bad("Выберите изображение")
@@ -179,14 +197,17 @@ def upload_pin(request):
         return _bad("Файл больше 5 МБ")
 
     try:
-        image_name = store.save_uploaded_file(image)
-        pin = store.add_pin(
+        rel_path = store.save_uploaded_file(image)
+        pin = Pin.objects.create(
             title=title,
+            slug=Pin.make_unique_slug(title),
             description=description,
-            image_name=image_name,
-            board_slug=board_slug,
-            author=_author_name(request),
+            board=board_obj,
+            author_name=_author_name(request),
+            status=Pin.Status.PUBLISHED,
         )
+        pin.image = rel_path
+        pin.save(update_fields=["image"])
     except OSError:
         return _bad("Не удалось сохранить файл")
 
@@ -194,22 +215,32 @@ def upload_pin(request):
         return JsonResponse(
             {
                 "ok": True,
-                "pin_id": pin["id"],
-                "likes": pin["likes"],
-                "redirect": f"/pin/{pin['id']}/",
+                "pin_id": pin.pk,
+                "likes": pin.likes,
+                "redirect": pin.get_absolute_url(),
             }
         )
-    return redirect("pin_detail", pin_id=pin["id"])
+    return redirect("pin_by_slug", pin_slug=pin.slug)
+
+
+def _like_response(request, pin):
+    pin.likes += 1
+    pin.save(update_fields=["likes"])
+    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+        return JsonResponse({"ok": True, "likes": pin.likes})
+    return redirect("pin_by_slug", pin_slug=pin.slug)
 
 
 @require_http_methods(["POST"])
 def pin_like(request, pin_id):
-    pin = store.like_pin(pin_id)
-    if not pin:
-        return JsonResponse({"ok": False, "error": "Пин не найден"}, status=404)
-    if request.headers.get("X-Requested-With") == "XMLHttpRequest":
-        return JsonResponse({"ok": True, "likes": pin["likes"]})
-    return redirect("pin_detail", pin_id=pin_id)
+    pin = get_object_or_404(Pin.published, pk=pin_id)
+    return _like_response(request, pin)
+
+
+@require_http_methods(["POST"])
+def pin_like_slug(request, pin_slug):
+    pin = get_object_or_404(Pin.published, slug=pin_slug)
+    return _like_response(request, pin)
 
 
 def page_not_found(request, exception):

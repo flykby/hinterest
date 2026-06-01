@@ -8,19 +8,20 @@
 
 {% block content %}
 {% if pin.image %}
-    <p><img class="pin-detail__image" src="/media/pins/{{ pin.image }}" alt="{{ pin.title }}"></p>
+    <p><img class="pin-detail__image" src="{{ pin.image.url }}" alt="{{ pin.title }}"></p>
 {% else %}
     <div class="pin-detail__placeholder">{{ pin.title }}</div>
 {% endif %}
 <p>{{ pin.description|linebreaksbr|default:"Описание не указано." }}</p>
 {% pin_meta pin %}
 <p class="likes-count">❤ <span id="likes">{{ pin.likes|likes_display }}</span></p>
-<form class="like-form" method="post" action="{% url 'pin_like' pin_id=pin.id %}" id="like-form">
+<form class="like-form" method="post" action="{% url 'pin_like_slug' pin_slug=pin.slug %}" id="like-form">
     {% csrf_token %}
     <button type="submit">Нравится (POST)</button>
 </form>
 <p><a href="{% url 'home' %}">← На главную</a></p>
 <p class="hint-ajax">Для демо JSON-ответа: <a href="?ajax=1">?ajax=1</a> и кнопка «Нравится»</p>
+<p class="hint-ajax">Старый URL по id: <a href="{% url 'pin_detail' pin_id=pin.pk %}">/pin/{{ pin.pk }}/</a> → redirect на слаг</p>
 {% endblock %}
 
 {% block scripts %}

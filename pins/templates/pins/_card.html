@@ -1,13 +1,13 @@
 {% load pin_tags %}
 <article class="pin-card">
-    <a href="{% url 'pin_detail' pin_id=pin.id %}">
+    <a href="{% url 'pin_by_slug' pin_slug=pin.slug %}">
         {% if pin.image %}
-            <img src="/media/pins/{{ pin.image }}" alt="{{ pin.title|truncatechars:40 }}">
+            <img src="{{ pin.image.url }}" alt="{{ pin.title|truncatechars:40 }}">
         {% else %}
             <div class="pin-placeholder">{{ pin.title|truncatechars:30 }}</div>
         {% endif %}
     </a>
-    <h3><a href="{% url 'pin_detail' pin_id=pin.id %}">{{ pin.title }}</a></h3>
+    <h3><a href="{% url 'pin_by_slug' pin_slug=pin.slug %}">{{ pin.title }}</a></h3>
     <p>{{ pin.description|truncatechars:80|default:"Без описания" }}</p>
-    <small>{{ pin.author|default:"гость" }} · {{ pin.likes|likes_display }} · {{ pin.created_year }}</small>
+    <small>{{ pin.author_name|default:"гость" }} · {{ pin.likes|likes_display }} · {{ pin.created_year }}</small>
 </article>

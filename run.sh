@@ -12,6 +12,7 @@ pip install -q -r requirements.txt
 
 mkdir -p media/pins
 python manage.py migrate --noinput
+python manage.py seed_demo
 
 echo "Hinterest: http://127.0.0.1:8000/"
 exec python manage.py runserver

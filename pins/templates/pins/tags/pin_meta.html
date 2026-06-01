@@ -1,7 +1,8 @@
 {% load pin_tags %}
 <p class="pin-meta">
-    Автор: <strong>{{ pin.author|default:"гость" }}</strong>
-    · Доска: <a href="{% url 'board' board_slug=pin.board_slug %}">{{ board_title }}</a>
+    Автор: <strong>{{ pin.author_name|default:"гость" }}</strong>
+    · Доска: <a href="{% url 'board' board_slug=pin.board.slug %}">{{ board_title }}</a>
     · Год: {{ pin.created_year }}
     · {{ pin.likes|likes_display }}
+    · Слаг: <code>{{ pin.slug }}</code>
 </p>
