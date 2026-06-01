@@ -21,11 +21,11 @@
             <a href="{% url 'archive' year=2024 %}">Архив 2024</a>
             <a href="{% url 'legacy_home' %}">Старый URL</a>
             {% if user.is_authenticated %}
-                <span class="user-name">{{ user.username }}</span>
-                <a href="{% url 'logout' %}">Выход</a>
+                <a href="{% url 'users:profile' %}">{{ user.username }}</a>
+                <a href="{% url 'users:logout' %}">Выход</a>
             {% else %}
-                <a href="{% url 'login' %}">Вход</a>
-                <a href="{% url 'register' %}">Регистрация</a>
+                <a href="{% url 'users:login' %}">Вход</a>
+                <a href="{% url 'users:register' %}">Регистрация</a>
             {% endif %}
         </nav>
     </div>

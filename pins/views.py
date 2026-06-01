@@ -4,8 +4,7 @@ Class-Based Views Hinterest (лабораторная работа №11).
 from datetime import datetime
 
 from django.contrib import messages
-from django.contrib.auth import login
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db.models import Q
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -17,7 +16,7 @@ from django.views.generic.edit import CreateView, DeleteView, UpdateView
 from .boards import ensure_boards
 from .forms import FeedbackForm, PinCreateForm
 from .mixins import HinterestMixin
-from .models import Board, Pin, Tag, UserProfile
+from .models import Board, Pin, Tag
 from .queries import increment_likes, pin_stats, published_pins_qs
 
 
@@ -205,7 +204,7 @@ class FeedbackPageView(HinterestMixin, FormView):
         return super().form_valid(form)
 
 
-class PinCreateView(HinterestMixin, CreateView):
+class PinCreateView(LoginRequiredMixin, HinterestMixin, CreateView):
     """CreateView — добавление пина."""
 
     model = Pin
@@ -213,10 +212,11 @@ class PinCreateView(HinterestMixin, CreateView):
     template_name = "pins/upload.html"
     page_title = "Добавить пин"
     page_subtitle = "Class-Based View: CreateView"
+    login_url = reverse_lazy("users:login")
 
     def form_valid(self, form):
         self.object = form.save(
-            author=self.request.user if self.request.user.is_authenticated else None,
+            author=self.request.user,
             author_name=_author_name(self.request),
         )
         if self.request.headers.get("X-Requested-With") == "XMLHttpRequest":
@@ -241,7 +241,7 @@ class PinCreateView(HinterestMixin, CreateView):
         return super().get(request, *args, **kwargs)
 
 
-class PinUpdateView(HinterestMixin, UpdateView):
+class PinUpdateView(LoginRequiredMixin, HinterestMixin, UpdateView):
     """UpdateView — редактирование пина."""
 
     model = Pin
@@ -251,6 +251,7 @@ class PinUpdateView(HinterestMixin, UpdateView):
     slug_url_kwarg = "pin_slug"
     page_title = "Редактировать пин"
     page_subtitle = "Class-Based View: UpdateView"
+    login_url = reverse_lazy("users:login")
 
     def get_success_url(self):
         return self.object.get_absolute_url()
@@ -260,7 +261,7 @@ class PinUpdateView(HinterestMixin, UpdateView):
         return self.get_mixin_context(context, board_selected=self.object.board.slug)
 
 
-class PinDeleteView(HinterestMixin, DeleteView):
+class PinDeleteView(LoginRequiredMixin, HinterestMixin, DeleteView):
     """DeleteView — удаление пина."""
 
     model = Pin
@@ -270,6 +271,7 @@ class PinDeleteView(HinterestMixin, DeleteView):
     success_url = reverse_lazy("home")
     page_title = "Удаление пина"
     page_subtitle = "Class-Based View: DeleteView"
+    login_url = reverse_lazy("users:login")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -278,26 +280,6 @@ class PinDeleteView(HinterestMixin, DeleteView):
     def delete(self, request, *args, **kwargs):
         messages.success(request, "Пин удалён.")
         return super().delete(request, *args, **kwargs)
-
-
-class RegisterFormView(HinterestMixin, FormView):
-    """FormView — регистрация пользователя."""
-
-    form_class = UserCreationForm
-    template_name = "registration/register.html"
-    success_url = reverse_lazy("home")
-    page_title = "Регистрация"
-
-    def dispatch(self, request, *args, **kwargs):
-        if request.user.is_authenticated:
-            return redirect("home")
-        return super().dispatch(request, *args, **kwargs)
-
-    def form_valid(self, form):
-        user = form.save()
-        UserProfile.objects.get_or_create(user=user)
-        login(self.request, user)
-        return super().form_valid(form)
 
 
 class PinLikeView(View):

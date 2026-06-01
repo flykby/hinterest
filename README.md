@@ -9,6 +9,59 @@
 python manage.py createsuperuser
 ```
 
+## Лабораторная 12 (авторизация и users)
+
+### Приложение `users`
+
+| Компонент | Назначение |
+|-----------|------------|
+| `EmailBackend` | вход по e-mail + пароль |
+| `RegisterUserForm` | регистрация, проверка уникальности e-mail |
+| `LoginUser` | вход, redirect на `?next=` |
+| `ProfileView` | профиль + редактирование `UserProfile` |
+| `UserPasswordChangeView` | смена пароля в профиле |
+| Password reset | `/password/reset/` — письмо со ссылкой |
+
+### Защита страниц
+
+`LoginRequiredMixin` на `/upload/`, `/p/<slug>/edit/`, `/p/<slug>/delete/` — гость перенаправляется на `/login/?next=...`.
+
+### Группы и права
+
+```bash
+python manage.py setup_permissions
+```
+
+Создаёт группы «Редакторы» и «Модераторы», permission `moderate_pins`, учебное `social_auth`. Назначения видны в `/admin/auth/user/`.
+
+### Почта (сброс пароля)
+
+По умолчанию письма выводятся в **консоль** сервера (`runserver`).
+
+Для реального SMTP:
+
+```bash
+export DJANGO_EMAIL_BACKEND=django.core.mail.backends.smtp.EmailBackend
+export EMAIL_HOST=smtp.gmail.com
+export EMAIL_PORT=587
+export EMAIL_HOST_USER=you@gmail.com
+export EMAIL_HOST_PASSWORD=app-password
+export DEFAULT_FROM_EMAIL=you@gmail.com
+./run.sh
+```
+
+### Маршруты users
+
+- `/login/`, `/logout/`, `/register/`
+- `/profile/`, `/password/change/`
+- `/password/reset/` … confirm … complete
+
+### Файлы
+
+- `users/backends.py`, `users/forms.py`, `users/views.py`, `users/urls.py`
+- `users/management/commands/setup_permissions.py`
+- `users/templates/users/` — шаблоны auth
+
 ## Лабораторная 11 (CBV и пагинация)
 
 ### Классы представлений
@@ -17,8 +70,8 @@ python manage.py createsuperuser
 |-----|---------|------------|
 | `ListView` | `/` | лента с пагинацией |
 | `DetailView` | `/p/<slug>/` | страница пина |
-| `FormView` | `/feedback/`, `/register/` | формы |
-| `CreateView` | `/upload/` | новый пин |
+| `FormView` | `/feedback/` | форма обратной связи |
+| `CreateView` | `/upload/` | новый пин (только авторизованные) |
 | `UpdateView` | `/p/<slug>/edit/` | редактирование |
 | `DeleteView` | `/p/<slug>/delete/` | удаление |
 | `TemplateView` | `/about/` | статическая страница |

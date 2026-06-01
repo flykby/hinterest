@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Профиль — {% site_name %}{% endblock %}
+
+{% block content %}
+<div class="form-panel profile-panel">
+    <section class="profile-summary">
+        <p><strong>Логин:</strong> {{ user.username }}</p>
+        <p><strong>Пинов:</strong> {{ pin_count }}</p>
+        <p>
+            <a href="{% url 'users:password_change' %}">Сменить пароль</a>
+        </p>
+    </section>
+
+    <form method="post">
+        {% csrf_token %}
+        {% for field in profile_form %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}
+                    <span class="form-error">{{ field.errors|striptags }}</span>
+                {% endif %}
+            </p>
+        {% endfor %}
+        <button type="submit">Сохранить профиль</button>
+    </form>
+</div>
+{% endblock %}

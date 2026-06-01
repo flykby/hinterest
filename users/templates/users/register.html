@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Регистрация — {% site_name %}{% endblock %}
+{% block body_class %}body-auth{% endblock %}
+
+{% block content %}
+<div class="auth-form">
+    <form method="post">
+        {% csrf_token %}
+        {% for field in form %}
+            <p>
+                {{ field.label_tag }}
+                {{ field }}
+                {% if field.errors %}
+                    <span class="form-error">{{ field.errors|striptags }}</span>
+                {% endif %}
+                {% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}
+            </p>
+        {% endfor %}
+        <button type="submit">Создать аккаунт</button>
+    </form>
+    <p><a href="{% url 'users:login' %}">Уже есть аккаунт — войти</a></p>
+</div>
+{% endblock %}
