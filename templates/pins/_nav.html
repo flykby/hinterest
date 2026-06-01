@@ -1,0 +1,24 @@
+<nav>
+  <a href="/"><strong>Hinterest</strong></a>
+  &nbsp;|&nbsp;
+  <a href="/search/">Поиск</a>
+  &nbsp;|&nbsp;
+  <a href="/upload/">Добавить пин</a>
+  &nbsp;|&nbsp;
+  <a href="/archive/2024/">Архив 2024</a>
+  &nbsp;|&nbsp;
+  <a href="/legacy-home/">Старый URL</a>
+  {% if user.is_authenticated %}
+    &nbsp;|&nbsp; {{ user.username }}
+    &nbsp;|&nbsp; <a href="/logout/">Выход</a>
+  {% else %}
+    &nbsp;|&nbsp; <a href="/login/">Вход</a>
+    &nbsp;|&nbsp; <a href="/register/">Регистрация</a>
+  {% endif %}
+</nav>
+<p>
+  Доски:
+  {% for slug, title in boards.items %}
+    <a href="/board/{{ slug }}/">{{ title }}</a>{% if not forloop.last %} · {% endif %}
+  {% endfor %}
+</p>

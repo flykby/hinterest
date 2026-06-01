@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Архив {{ year }} — Hinterest</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 1rem 2rem; }
+    .grid { display: flex; flex-wrap: wrap; gap: 1rem; }
+    .pin-card { width: 240px; background: #fff; padding: 0.5rem; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  {% include "pins/_nav.html" %}
+  <h1>Архив за {{ year }} год</h1>
+  <p>Маршрут с пользовательским конвертером <code>&lt;year4:year&gt;</code></p>
+  <div class="grid">
+    {% for pin in pins %}
+      {% include "pins/_card.html" %}
+    {% empty %}
+      <p>За этот год пинов нет.</p>
+    {% endfor %}
+  </div>
+</body>
+</html>

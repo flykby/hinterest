@@ -1,0 +1,12 @@
+<article class="pin-card">
+  <a href="/pin/{{ pin.id }}/">
+    {% if pin.image %}
+      <img src="/media/pins/{{ pin.image }}" alt="{{ pin.title }}" width="220" height="160">
+    {% else %}
+      <div class="pin-placeholder">{{ pin.title }}</div>
+    {% endif %}
+  </a>
+  <h3><a href="/pin/{{ pin.id }}/">{{ pin.title }}</a></h3>
+  <p>{{ pin.description|truncatechars:80 }}</p>
+  <small>{{ pin.author }} · ❤ {{ pin.likes }} · {{ pin.created_year }}</small>
+</article>

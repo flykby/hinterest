@@ -1,0 +1,45 @@
+{
+  "pins": {
+    "1": {
+      "id": 1,
+      "title": "Уютная гостиная",
+      "description": "Светлые тона и много растений",
+      "image": "",
+      "board_slug": "ideas",
+      "author": "demo",
+      "likes": 3,
+      "created_year": 2024
+    },
+    "2": {
+      "id": 2,
+      "title": "Завтрак",
+      "description": "Блины с ягодами",
+      "image": "",
+      "board_slug": "food",
+      "author": "demo",
+      "likes": 8,
+      "created_year": 2024
+    },
+    "3": {
+      "id": 3,
+      "title": "Горы",
+      "description": "Поход на выходные",
+      "image": "",
+      "board_slug": "travel",
+      "author": "demo",
+      "likes": 12,
+      "created_year": 2025
+    }
+  },
+  "boards": {
+    "ideas": [
+      1
+    ],
+    "food": [
+      2
+    ],
+    "travel": [
+      3
+    ]
+  }
+}
