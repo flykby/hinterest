@@ -2,7 +2,7 @@
 from django import forms
 from django.core.validators import EmailValidator, MinLengthValidator, MaxLengthValidator
 
-from .models import Pin
+from .models import Comment, Pin
 from .validators import validate_image_size, validate_no_forbidden_words, validate_pin_title
 
 
@@ -81,3 +81,21 @@ class PinCreateForm(forms.ModelForm):
             pin.save()
             self.save_m2m()
         return pin
+
+
+class CommentForm(forms.ModelForm):
+    """Комментарий к пину (РГЗ)."""
+
+    class Meta:
+        model = Comment
+        fields = ("text",)
+        widgets = {
+            "text": forms.Textarea(attrs={"rows": 3, "placeholder": "Ваш комментарий…"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["text"].validators.append(
+            MinLengthValidator(2, message="Комментарий слишком короткий.")
+        )
+        self.fields["text"].validators.append(MaxLengthValidator(500))

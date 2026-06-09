@@ -91,6 +91,7 @@ class Pin(models.Model):
     author_name = models.CharField("Автор (подпись)", max_length=80, default="гость")
     tags = models.ManyToManyField(Tag, blank=True, related_name="pins", verbose_name="теги")
     likes = models.PositiveIntegerField("Лайки", default=0)
+    dislikes = models.PositiveIntegerField("Дизлайки", default=0)
     status = models.CharField(
         "Статус",
         max_length=12,
@@ -136,3 +137,30 @@ class Pin(models.Model):
                 return slug
             slug = f"{base}-{counter}"
             counter += 1
+
+
+class Comment(models.Model):
+    """Комментарий к пину (РГЗ)."""
+
+    pin = models.ForeignKey(
+        Pin,
+        on_delete=models.CASCADE,
+        related_name="comments",
+        verbose_name="пин",
+    )
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name="pin_comments",
+        verbose_name="автор",
+    )
+    text = models.TextField("Текст", max_length=500)
+    created_at = models.DateTimeField("Создан", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "комментарий"
+        verbose_name_plural = "комментарии"
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.author}: {self.text[:40]}"

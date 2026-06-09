@@ -14,38 +14,62 @@
 {% endif %}
 <p>{{ pin.description|linebreaksbr|default:"Описание не указано." }}</p>
 {% pin_meta pin %}
-<p class="likes-count">❤ <span id="likes">{{ pin.likes|likes_display }}</span></p>
-<form class="like-form" method="post" action="{% url 'pin_like_slug' pin_slug=pin.slug %}" id="like-form">
-    {% csrf_token %}
-    <button type="submit">Нравится (POST)</button>
-</form>
+<p class="likes-count">
+    ❤ <span id="likes">{{ pin.likes|likes_display }}</span>
+    ·
+    👎 <span id="dislikes">{{ pin.dislikes }}</span> дизлайков
+</p>
+<div class="pin-actions">
+    <form class="like-form" method="post" action="{% url 'pin_like_slug' pin_slug=pin.slug %}" id="like-form">
+        {% csrf_token %}
+        <button type="submit">Нравится</button>
+    </form>
+    <form class="like-form" method="post" action="{% url 'pin_dislike_slug' pin_slug=pin.slug %}" id="dislike-form">
+        {% csrf_token %}
+        <button type="submit">Не нравится</button>
+    </form>
+</div>
 <p>
-    <a href="{% url 'pin_edit' pin_slug=pin.slug %}">Редактировать</a>
-    ·
-    <a href="{% url 'pin_delete' pin_slug=pin.slug %}">Удалить</a>
-    ·
+    {% if user.is_authenticated %}
+        {% if user.is_staff or pin.author_id == user.id %}
+            <a href="{% url 'pin_edit' pin_slug=pin.slug %}">Редактировать</a>
+            ·
+            <a href="{% url 'pin_delete' pin_slug=pin.slug %}">Удалить</a>
+            ·
+        {% endif %}
+    {% endif %}
     <a href="{% url 'home' %}">← На главную</a>
 </p>
-<p class="hint-ajax">Для демо JSON-ответа: <a href="?ajax=1">?ajax=1</a> и кнопка «Нравится»</p>
-<p class="hint-ajax">Старый URL по id: <a href="{% url 'pin_detail' pin_id=pin.pk %}">/pin/{{ pin.pk }}/</a> → redirect на слаг</p>
+<p class="hint-ajax">Для демо JSON-ответа: <a href="?ajax=1">?ajax=1</a> и кнопки «Нравится» / «Не нравится»</p>
+
+{% include "pins/_comments.html" %}
 {% endblock %}
 
 {% block scripts %}
 <script>
-document.getElementById("like-form").addEventListener("submit", async function (e) {
-    if (!window.location.search.includes("ajax=1")) return;
-    e.preventDefault();
-    const r = await fetch(this.action, {
-        method: "POST",
-        headers: {
-            "X-CSRFToken": "{{ csrf_token }}",
-            "X-Requested-With": "XMLHttpRequest"
-        },
-        body: new FormData(this)
+function bindAjaxForm(formId, counterId, field) {
+    const form = document.getElementById(formId);
+    if (!form) return;
+    form.addEventListener("submit", async function (e) {
+        if (!window.location.search.includes("ajax=1")) return;
+        e.preventDefault();
+        const r = await fetch(this.action, {
+            method: "POST",
+            headers: {
+                "X-CSRFToken": "{{ csrf_token }}",
+                "X-Requested-With": "XMLHttpRequest"
+            },
+            body: new FormData(this)
+        });
+        const data = await r.json();
+        if (data.ok) {
+            const el = document.getElementById(counterId);
+            if (field === "likes") el.textContent = "❤ " + data.likes + " лайков";
+            else el.textContent = data.dislikes;
+        } else alert(data.error || "Ошибка");
     });
-    const data = await r.json();
-    if (data.ok) document.getElementById("likes").textContent = "❤ " + data.likes + " лайков";
-    else alert(data.error || "Ошибка");
-});
+}
+bindAjaxForm("like-form", "likes", "likes");
+bindAjaxForm("dislike-form", "dislikes", "dislikes");
 </script>
 {% endblock %}

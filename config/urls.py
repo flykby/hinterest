@@ -10,6 +10,7 @@ urlpatterns = [
     path("", include("pins.urls")),
 ]
 
+handler403 = "pins.views.page_forbidden"
 handler404 = "pins.views.page_not_found"
 handler500 = "pins.views.page_error"
 

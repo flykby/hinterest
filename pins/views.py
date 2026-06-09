@@ -14,10 +14,10 @@ from django.views.generic import DetailView, FormView, ListView, RedirectView, T
 from django.views.generic.edit import CreateView, DeleteView, UpdateView
 
 from .boards import ensure_boards
-from .forms import FeedbackForm, PinCreateForm
-from .mixins import HinterestMixin
-from .models import Board, Pin, Tag
-from .queries import increment_likes, pin_stats, published_pins_qs
+from .forms import CommentForm, FeedbackForm, PinCreateForm
+from .mixins import HinterestMixin, PinAuthorRequiredMixin
+from .models import Board, Comment, Pin, Tag
+from .queries import increment_dislikes, increment_likes, pin_stats, published_pins_qs
 
 
 def _author_name(request):
@@ -151,16 +151,36 @@ class PinDetailView(HinterestMixin, DetailView):
     slug_url_kwarg = "pin_slug"
 
     def get_queryset(self):
-        return published_pins_qs()
+        return published_pins_qs().prefetch_related("tags", "comments__author")
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         pin = context["pin"]
+        context["comment_form"] = CommentForm()
+        context["comments"] = pin.comments.select_related("author")
         return self.get_mixin_context(
             context,
             page_title=pin.title,
             board_selected=pin.board.slug,
         )
+
+    def post(self, request, *args, **kwargs):
+        if not request.user.is_authenticated:
+            login_url = reverse("users:login")
+            return redirect(f"{login_url}?next={request.get_full_path()}")
+        self.object = self.get_object()
+        form = CommentForm(request.POST)
+        if form.is_valid():
+            Comment.objects.create(
+                pin=self.object,
+                author=request.user,
+                text=form.cleaned_data["text"],
+            )
+            messages.success(request, "Комментарий добавлен.")
+            return redirect(self.object.get_absolute_url())
+        context = self.get_context_data(object=self.object)
+        context["comment_form"] = form
+        return self.render_to_response(context)
 
 
 class PinRedirectByIdView(RedirectView):
@@ -241,7 +261,7 @@ class PinCreateView(LoginRequiredMixin, HinterestMixin, CreateView):
         return super().get(request, *args, **kwargs)
 
 
-class PinUpdateView(LoginRequiredMixin, HinterestMixin, UpdateView):
+class PinUpdateView(LoginRequiredMixin, PinAuthorRequiredMixin, HinterestMixin, UpdateView):
     """UpdateView — редактирование пина."""
 
     model = Pin
@@ -261,7 +281,7 @@ class PinUpdateView(LoginRequiredMixin, HinterestMixin, UpdateView):
         return self.get_mixin_context(context, board_selected=self.object.board.slug)
 
 
-class PinDeleteView(LoginRequiredMixin, HinterestMixin, DeleteView):
+class PinDeleteView(LoginRequiredMixin, PinAuthorRequiredMixin, HinterestMixin, DeleteView):
     """DeleteView — удаление пина."""
 
     model = Pin
@@ -296,6 +316,20 @@ class PinLikeView(View):
         return redirect("pin_by_slug", pin_slug=pin.slug)
 
 
+class PinDislikeView(View):
+    """View — POST-дизлайк (по id или slug)."""
+
+    def post(self, request, pin_id=None, pin_slug=None):
+        if pin_slug:
+            pin = get_object_or_404(Pin.published, slug=pin_slug)
+        else:
+            pin = get_object_or_404(Pin.published, pk=pin_id)
+        dislikes = increment_dislikes(pin.pk)
+        if request.headers.get("X-Requested-With") == "XMLHttpRequest":
+            return JsonResponse({"ok": True, "dislikes": dislikes})
+        return redirect("pin_by_slug", pin_slug=pin.slug)
+
+
 class AboutTemplateView(HinterestMixin, TemplateView):
     """TemplateView — статическая страница."""
 
@@ -305,6 +339,16 @@ class AboutTemplateView(HinterestMixin, TemplateView):
 
     def get_context_data(self, **kwargs):
         return self.get_mixin_context({})
+
+
+def page_forbidden(request, exception):
+    ctx = HinterestMixin().get_mixin_context(
+        {"page_title": "Доступ запрещён"},
+        board_selected="",
+    )
+    from django.shortcuts import render
+
+    return render(request, "errors/403.html", ctx, status=403)
 
 
 def page_not_found(request, exception):

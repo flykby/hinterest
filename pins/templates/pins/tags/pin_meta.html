@@ -3,7 +3,7 @@
     Автор: <strong>{{ pin.display_author }}</strong>
     · Доска: <a href="{% url 'board' board_slug=pin.board.slug %}">{{ board_title }}</a>
     · Год: {{ pin.created_year }}
-    · {{ pin.likes|likes_display }}
+    · {{ pin.likes|likes_display }} · 👎 {{ pin.dislikes }}
     · Слаг: <code>{{ pin.slug }}</code>
 </p>
 {% if pin.tags.all %}

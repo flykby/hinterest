@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% load pin_tags %}
+
+{% block title %}Доступ запрещён — {% site_name %}{% endblock %}
+
+{% block content %}
+<h1>403 — доступ запрещён</h1>
+<p>У вас нет прав для выполнения этого действия. Редактировать и удалять пин может только его автор.</p>
+<p><a href="{% url 'home' %}">На главную</a></p>
+{% endblock %}

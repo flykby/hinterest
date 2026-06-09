@@ -7,7 +7,35 @@
 ```bash
 ./run.sh
 python manage.py createsuperuser
+python manage.py seed_demo   # демо-пины для ленты
 ```
+
+Ветка **`rgz`** — итоговое Django-приложение для расчётно-графического задания (лабы 5–12 + доп. возможности).
+
+## РГЗ (расчётно-графическое задание)
+
+| Требование | Реализация |
+|------------|------------|
+| Создание контента пользователем | `/upload/` — `PinCreateView`, `author=request.user` |
+| Комментарии | модель `Comment`, форма на `/p/<slug>/` |
+| Действия в одно нажатие | лайк и дизлайк — POST + AJAX (`?ajax=1`) |
+| Права автора | `PinAuthorRequiredMixin` — edit/delete только автору (или staff) |
+
+### Проверка сценариев
+
+1. Зарегистрировать двух пользователей (A и B).
+2. A создаёт пин на `/upload/`.
+3. B открывает `/p/<slug>/edit/` чужого пина → **403**.
+4. На странице пина — лайк, дизлайк, комментарий (после входа).
+
+### Файлы РГЗ
+
+- `pins/models.py` — `Comment`, поле `Pin.dislikes`
+- `pins/mixins.py` — `PinAuthorRequiredMixin`
+- `pins/forms.py` — `CommentForm`
+- `pins/views.py` — комментарии в `PinDetailView`, `PinDislikeView`
+- `pins/templates/pins/_comments.html`, `detail.html`
+- `templates/errors/403.html`
 
 ## Лабораторная 12 (авторизация и users)
 

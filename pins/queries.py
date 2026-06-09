@@ -104,3 +104,9 @@ def increment_likes(pin_id: int) -> int:
     """F: атомарное увеличение лайков на стороне БД."""
     Pin.objects.filter(pk=pin_id).update(likes=F("likes") + 1)
     return Pin.objects.values_list("likes", flat=True).get(pk=pin_id)
+
+
+def increment_dislikes(pin_id: int) -> int:
+    """F: атомарное увеличение дизлайков на стороне БД."""
+    Pin.objects.filter(pk=pin_id).update(dislikes=F("dislikes") + 1)
+    return Pin.objects.values_list("dislikes", flat=True).get(pk=pin_id)

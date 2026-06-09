@@ -1,6 +1,23 @@
-"""Миксин общего контекста для CBV (лабораторная работа №11)."""
+"""Миксины CBV: общий контекст и проверка автора (РГЗ)."""
+
+from django.contrib.auth.mixins import UserPassesTestMixin
+from django.core.exceptions import PermissionDenied
 
 from pins.models import Board
+
+
+class PinAuthorRequiredMixin(UserPassesTestMixin):
+    """Редактировать/удалять пин может только автор или staff."""
+
+    def test_func(self):
+        pin = self.get_object()
+        user = self.request.user
+        if user.is_staff:
+            return True
+        return pin.author_id is not None and pin.author_id == user.pk
+
+    def handle_no_permission(self):
+        raise PermissionDenied("Редактировать пин может только его автор.")
 
 
 class HinterestMixin:

@@ -1,0 +1,35 @@
+<section class="comments-panel">
+    <h2 class="section-title">Комментарии ({{ comments|length }})</h2>
+
+    {% if comments %}
+        <ul class="comments-list">
+            {% for comment in comments %}
+                <li class="comment-item">
+                    <strong>{{ comment.author.username }}</strong>
+                    <small>{{ comment.created_at|date:"d.m.Y H:i" }}</small>
+                    <p>{{ comment.text|linebreaksbr }}</p>
+                </li>
+            {% endfor %}
+        </ul>
+    {% else %}
+        <p class="page-subtitle">Пока нет комментариев.</p>
+    {% endif %}
+
+    {% if user.is_authenticated %}
+        <form class="form-panel comment-form" method="post" action="">
+            {% csrf_token %}
+            <p>
+                {{ comment_form.text.label_tag }}
+                {{ comment_form.text }}
+                {% if comment_form.text.errors %}
+                    <span class="form-error">{{ comment_form.text.errors|striptags }}</span>
+                {% endif %}
+            </p>
+            <button type="submit">Отправить комментарий</button>
+        </form>
+    {% else %}
+        <p class="page-subtitle">
+            <a href="{% url 'users:login' %}?next={{ request.path }}">Войдите</a>, чтобы оставить комментарий.
+        </p>
+    {% endif %}
+</section>
